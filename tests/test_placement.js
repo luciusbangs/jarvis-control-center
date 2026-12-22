@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync(require('path').join(__dirname,'../local/index.html'),'utf8');
+const a=source.indexOf('function promoteLanes('),b=source.indexOf('async function pulse',a);
+const sandbox={};vm.createContext(sandbox);vm.runInContext(source.slice(a,b)+';this.promote=promoteLanes;',sandbox);
+const rows=Object.fromEntries(Array.from({length:25},(_,i)=>['W'+(i+1),{display:i>=10&&i<20?'Scoping':'Ready',generation:'g'+i}]));
+const prior=JSON.stringify(rows),order=Array.from(sandbox.promote(rows));
+assert.equal(new Set(order).size,25);assert.deepEqual(order.slice(0,10),Array.from({length:10},(_,i)=>'W'+(i+11)));assert.equal(JSON.stringify(rows),prior);
+rows.W25.display='Working';rows.W20.display='Ready';assert.equal(Array.from(sandbox.promote(rows))[0],'W25');
+rows.W1.display='Working';assert.equal(Array.from(sandbox.promote(rows))[0],'W1');
+for(const r of Object.values(rows))r.display='Ready';
+assert.deepEqual(Array.from(sandbox.promote(rows)),Object.keys(rows));
+console.log('Active-first placement, deterministic rank and identity: PASS');

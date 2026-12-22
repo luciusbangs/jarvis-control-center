@@ -10,7 +10,7 @@ We wanted a little of Tony Stark’s command center: a place to assign work, wat
 
 This guide is an independent community reference, not an export of proprietary platform code. It includes a small working local state model, a real checksum worker, a narrow WordPress receipt adapter and a Cloudflare Scout example. The production integration and your own AI provider's actual agent interface require additional engineering and verification.
 
-Version 1.0 | December 2026 | Independent project
+Version 1.1 | December 2026 | Independent project
 
 <!-- PAGE -->
 ## 01 / Choose your first mission
@@ -303,6 +303,37 @@ Use the loopback server and a real checksum job as before. To test a case on a g
 The example stores the case ID in the row; the display uses case validity without overwriting its native phase or lease. A held case blocks completion until resolve. A parent cannot complete with an unfinished current child. Rejected stale writes must be reread, never blindly replayed against a new generation.
 
 For a hosted rollout, independently verify queue admission, native receipts, child link and UI at the upper boundary. Test FRIDAY with a real diagnostic assignment, confirm the gold worker treatment while held, then release, resolve and verify that the prior genuine status returns. Check keyboard, touch and reduced motion. The two-second poll is a target, not an SLA.
+
+<!-- PAGE -->
+## 12E / Local Codex concurrency versus hosted Dot
+
+In the hosted Dot session we observed six concurrently open helper agents, excluding JARVIS. That is a runtime limit, not the Control Center display capacity. W1–W25 and the 125 possible child identifiers are addresses; only actual dispatched agents may show Working.
+
+On a desktop running a compatible local Codex client, OpenAI documents a user-level setting in the Codex configuration file at `~/.codex/config.toml`. The legacy setting `agents.max_threads` maps to the newer name. Merge this into the existing `[agents]` section (do not duplicate the section):
+
+```toml
+[agents]
+max_concurrent_threads_per_session = 25
+```
+
+On Windows the default file is under your user home directory, typically `%USERPROFILE%\.codex\config.toml`. Back up the original; save the change and start a new local session. A trusted project's `.codex/config.toml` may also set compatible project-level options. Do not put secrets in a shared repository.
+
+The value limits concurrently open spawned-agent threads, excluding the primary. For 25 simultaneous parents with one child each, the theoretical count would be 50 helper threads, not 25. Start conservatively (6, then 12), and test real independent jobs before increasing. Account and provider limits, runtime policies, tool throughput, CPU, memory, and task dependencies can reduce actual concurrency. A configured maximum is not a guarantee of parallel execution. The hosted Dot configuration and a local Codex configuration are separate; editing your PC file does not lift the hosted limit. No subscription upgrade has been verified to change that hosted cap.
+
+Official references: [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) and [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+<!-- PAGE -->
+## 12F / Active-first foreground placement
+
+The hosted visual map has ten large worker positions and fifteen compact positions. For each accepted read, compute presentation order from the current assignments without mutating lane identity, task generation, or parent-child binding. Keep already active foreground workers in place. Promote scoped, verified-working, checking, troubleshooting or unverified ongoing assignments from smaller positions into vacant, Ready or idle large positions; waiting work may fill otherwise vacant positions, but active work can take precedence. When work ends, calculate the order again. Never duplicate a lane or transfer its proof to another worker.
+
+Use a stable priority and tie-break by lane number. Recompute the visual placement on accepted status updates, including lease expiry. Keep all 25 canonical identities in the workstream list; a promoted W25 is still W25, and W25S1 follows that assignment rather than the physical orb position. The reference local starter shows the ordering with foreground and background cards, not the hosted neural canvas.
+
+The published foreground change passed 1,006 deterministic/property permutation cases, status-gate regression tests and a byte-for-byte public asset check. The local test runner below checks equivalent ordering and identity preservation. Visual confirmation across browsers and devices remains a separate test, not implied by the server release.
+
+```bash
+node tests/test_placement.js
+```
 
 <!-- PAGE -->
 ## 13 / Troubleshoot and operate

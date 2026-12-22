@@ -13,20 +13,36 @@ article[data-state="Troubleshooting"]{border-color:#ffc646;box-shadow:0 0 20px #
 article[data-role="JARVIS"]{border-color:#ffbd60}article[data-role="EDITH"]{border-color:#f88cbf}article[data-role="FRIDAY"]{border-color:#78d4b9}article[data-role="ULTRON"]{border-color:#ff6262}
 article[data-state="Ready"]{border-color:#516075}
 pre{white-space:pre-wrap}
+#lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.65rem}article{margin:0}article[data-placement="foreground"]{min-height:95px;font-size:1.1rem}article[data-placement="background"]{font-size:.85rem;min-height:0}article[data-placement="child"]{padding:.6rem;opacity:.9}
 </style>
 <h1>JARVIS Control Center</h1><p id="signal">Waiting for server</p>
 <main id="lanes"></main><details><summary>Activity log</summary><pre id="log"></pre></details>
 <script>
 const byId=id=>document.getElementById(id);let busy=false;
+// Presentation order only. Never rewrite the durable lane registry.
+function promoteLanes(rows){
+ const order=Array.from({length:25},(_,i)=>'W'+(i+1));
+ const rank=id=>({Troubleshooting:5,Working:4,Checking:4,Scoping:3,Unverified:2,Waiting:1}[rows[id]?.display]||0);
+ const incoming=order.slice(10).filter(id=>rank(id)>0).sort((a,b)=>rank(b)-rank(a)||Number(a.slice(1))-Number(b.slice(1)));
+ const available=order.slice(0,10).map((id,i)=>({i,score:rank(id)})).filter(x=>x.score<2).sort((a,b)=>a.score-b.score||a.i-b.i);
+ for(let k=0;k<Math.min(incoming.length,available.length);k++){
+  if(rank(incoming[k])<=available[k].score)break;
+  const i=available[k].i,j=order.indexOf(incoming[k]);[order[i],order[j]]=[order[j],order[i]];
+ }
+ return order;
+}
+
 async function pulse(){
  if(document.hidden||busy)return;busy=true;
  try{
  const r=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(5000)});
  if(!r.ok)throw Error('read');const s=await r.json();
  byId('signal').textContent='Verified server read • '+new Date().toLocaleTimeString();
- byId('lanes').replaceChildren(...['JARVIS','EDITH','FRIDAY','ULTRON',...Array.from({length:25},(_,i)=>'W'+(i+1)).flatMap(id=>[id,...Object.keys(s.rows).filter(k=>k.startsWith(id+'S') && s.rows[k].parent_generation===s.rows[id]?.generation)])].map(id=>{
+ const visual=promoteLanes(s.rows);
+ byId('lanes').replaceChildren(...['JARVIS','EDITH','FRIDAY','ULTRON',...visual.flatMap(id=>[id,...Object.keys(s.rows).filter(k=>k.startsWith(id+'S') && s.rows[k].parent_generation===s.rows[id]?.generation)])].map(id=>{
  const row=s.rows[id],a=document.createElement('article');
  a.dataset.state=row?.display||'Ready';
+ if(visual.includes(id))a.dataset.placement=visual.indexOf(id)<10?'foreground':'background';else if(/^W\d+S\d+$/.test(id))a.dataset.placement='child';
  if(['JARVIS','EDITH','FRIDAY','ULTRON'].includes(id))a.dataset.role=id;
  a.setAttribute('aria-label',id+' '+a.dataset.state);
  a.textContent=id+' / '+(a.dataset.state==='Ready'?'Ready':row.title+' • '+(a.dataset.state==='Unverified'?'Work Unverified':a.dataset.state)+' • '+row.verified+'/'+row.total);if(s.role_active?.[id])a.textContent+=' • Role active (planning / troubleshooting trigger)';return a;
