@@ -87,7 +87,7 @@ Save the rules below as AGENTS.md in your own Git project. These are public-safe
 - Human-only checks become Waiting on you. Keep verified progress intact, continue independent work, and never auto-handoff physical checks.
 - Give active main workers a real 60-second review timer where supported. On expiry request a report; silence alone is not a blocker. Healthy computing and owner-only waits are not eligible for automatic reassignment.
 - ULTRON compares authoritative state, exact bindings, accepted receipts and actual animation on each observable pulse. Resolve conflict with a fresh verified recheck; prefer the later independently verified result. Never write from stale or guessed evidence.
-- Assignment shows Scoping immediately; real active work displays Working on the next fresh pulse. Checking uses the active visual style and its own text. Verified completion returns Ready without a redundant 100%. Preserve history.
+- Assignment shows Scoping immediately; real active work displays Working on the next fresh pulse. Working is blue; Checking uses the same active visual style and its own text. Work Unverified uses a slower lavender breathing pulse, not active neurons. Verified completion returns Ready without a redundant 100%. Preserve history.
 - Test desktop and phone, verify release readback and keep changes narrowly scoped. Never conflate published with tested or an acknowledgment with actual completion.
 
 <!-- PAGE -->
@@ -97,10 +97,10 @@ Save the rules below as AGENTS.md in your own Git project. These are public-safe
 |---|---|---|
 | Ready | Verified no work or completed assignment | Quiet, no redundant 100% |
 | Scoping | Committed current assignment; plan or requirements | Teal-green, distinct from working |
-| Working | Exact current positive execution observation | Active neural animation |
-| Checking | Actual verification/release activity | Working animation, Checking text |
+| Working | Exact current positive execution observation | Blue, active neural animation |
+| Checking | Actual verification/release activity | Blue active animation, Checking text |
 | Waiting on you | Identified owner-only check | Subtle accent, not Working |
-| Unverified | Missing, stale or conflicting evidence | Quiet neutral, no invented readiness |
+| Unverified | Missing, stale or conflicting evidence | Lavender / muted violet, slow breathing; static in reduced motion |
 | Complete | Required checks and children verified; actual stop | Log completion, release lane to Ready |
 
 A workflow phase is not a native work lease. Our hosted experiment used a 45-second native lease, with shorter accepted watchdog proof. Renew only after actual active evidence; a disconnected browser is not proof that a worker stopped. One minute is a review timer, not a time lock on a Scoping animation.
@@ -164,7 +164,7 @@ Keep recently active workers in a larger inner orbit; aim for an elegant spheric
 - Assistants always visible in their own Workstreams group.
 - Workers expanded by default. Show all active workers, even if more than six, then most recently active to fill six. Show more and a compact collapse chevron.
 - Only reveal children that actually exist, using their exact parent generation.
-- Apply status styles consistently across map, pills, details and accessibility labels. Checking looks actively working but keeps its own label.
+- Apply status styles consistently across map, pills, details and accessibility labels. Scoping is teal, Working and Checking are active blue, Work Unverified breathes lavender on an approximately 5.6-second cycle with no active neurons. Ready is quiet. Checking retains its own label.
 - Hover previews; tap/click pins a bottom-right card. Dismissal is predictable. Keyboard and touch controls remain usable. Do not force rotation against the user's drag.
 - Activity log and ULTRON scouts collapsed by default; remember the user's preference. Use reduced-motion alternatives and labels, not color alone.
 - Clear redundant 100% from Ready state while retaining completion history.
@@ -241,15 +241,40 @@ Set spending alerts where supported; do not upgrade or enable billing without au
 | Reuse | Previous task remains history; late old updates rejected |
 | Duplicate event | Identical retry no duplicate; changed payload conflicts |
 | Concurrent writes | One exact writer commits; stale one must reread |
-| Stale proof | Expired, unavailable or inconsistent becomes Unverified |
+| Stale proof | Expired, unavailable or inconsistent becomes Work Unverified (lavender) |
 | Human-only test | Waiting on you, no automated reassignment |
 | Unattended test | End active conversation and verify independent real monitoring |
 | Device parity | Desktop/phone; keyboard/touch; reduced motion |
 | Rollback | Revert only failing version without losing valid work |
 
-The included local test exercises reserve, duplicate, native start, progress, Checking, actual stop, verified finish, reuse, stale generation, stale revision and expired proof. It passed in-process against the reference state model. It does not certify network hosting or WordPress database concurrency. The illustrative WordPress and Cloudflare files require staging validation.
+The included local tests exercise reserve, duplicate, native start, progress, Checking, actual stop, verified finish, reuse, stale generation, stale revision, expiry, no proof on restart, and the reference queue's exact-binding and deduplication safeguards. They run in-process against the reference state model and queue. They do not certify network hosting or WordPress database concurrency. The illustrative WordPress and Cloudflare files require staging validation.
 
-**What we actually verified in our own build:** real Scope registration, native start and stop, exact completion readback, accepted two-second Scout timestamps on the phone, and a fresh runtime fix that the owner observed switching Scoping → Working. Our independent recovery for arbitrary missed private launches is still not proven, and no cloud pulse guarantees continuous per-device visibility. This is why the reference teaches exact assignment registration and independent verification, not just animation.
+**What we actually verified in our own build:** real Scope registration, native start and stop, exact completion readback, accepted two-second Scout timestamps on the phone, and a fresh runtime fix that the owner observed switching Scoping → Working, plus a distinct lavender Work Unverified state and a subsequently verified native execution queue. Our independent recovery for arbitrary missed private launches is still not proven, and no cloud pulse guarantees continuous per-device visibility. This is why the reference teaches exact assignment registration and independent verification, not just animation.
+
+<!-- PAGE -->
+## 12A / Updated status delivery: durable queue
+
+The verified hosted build now accepts an authenticated, recorded native status event and independently consumes it on the next accepted ULTRON Scout pulse. Enqueueing is not the same as successful delivery. The event must bind the participant (including a named JARVIS assignment), current assignment generation, execution epoch, parent generation for a real child, and observed UTC time; the operation is start, renew or stop.
+
+1. Begin with a committed current assignment; use the real execution adapter or a trusted observer. Observe actual activity, never synthesize a start or renew.
+2. Authenticate separately from the viewer; validate current revision/digest and binding. Commit an immutable event with an idempotency ID in a durable queue.
+3. On an authenticated accepted pulse, claim one pending event with a deadline. Compare and swap the exact claim and current native version in a transactional database. Reclaim expired claims safely; reject the stale claimant, mismatched task, parent or epoch.
+4. Recheck exact binding and observation deadline at write time, not just enqueue time. Never renew an expired lease; a fresh actual start requires a new epoch. Deduplicate by immutable event ID; an identical retry cannot create a second native write.
+5. Keep lifecycle separate. The accepted stop clears native proof; only validated completion with all required checks and children complete releases the slot to Ready.
+6. Read the event outcome and accepted public projection. Log elapsed time from observation to applied receipt; measure separately from browser animation. Failed/unknown events require a recheck; do not blindly rewrite the checkpoint.
+
+<!-- PAGE -->
+## 12B / Reproducing the latest behavior honestly
+
+The hosted build verified one independent MariaDB claim winner, safe reclaim, stale claimant refusal, deduplicated writes, and database-side expiry checks using disposable test rows. An actual assigned worker's start, renew and stop each passed through the durable queue and were independently applied by accepted Scout pulses. A named JARVIS self-assignment also passed the same start, checking, stop and completion path. These were targeted live tests, not a guarantee that every future private action emits an event.
+
+The starter contains a loopback lifecycle and visual reference and a separate SQLite transaction queue example with synthetic test inputs. It is intentionally not a copy of the live site's private database, credentials, configuration, or full neural canvas. The WordPress receipt plugin is a minimal receipt-only example: you must implement and stage the transactional queue, native writer and actual agent bindings before relying on a hosted reproduction. SQLite tests are not MariaDB certification. The Cloudflare example is a pulse producer, not an agent execution service.
+
+A 45-second native lease and an independent 60-second review timer serve different purposes. The target browser refresh is two seconds; do not hold Scope for one minute. A Scout pulse may be fresh while a worker's execution proof is absent. A positive fresh receipt overrides Scoping immediately on the next accepted render; stale execution becomes lavender Work Unverified instead of fake Working or Ready. Named JARVIS follows the same truthful evidence rules.
+
+No universal platform-wide tool hook has been established; currently a trusted observer or explicit status producer must report real starts, renewals and stops. An unobserved launch cannot be repaired by guessing. The two-second target is not a guarantee, and independent validation of every phone animation still requires real device evidence.
+
+Run the local tests, then use a real harmless checksum job and visually observe teal, blue, lavender and Ready. In a separate test, deliberately allow the genuine lease to expire and confirm the inactive breathing appearance. No fake work or dummy animation is needed to prove the system.
 
 <!-- PAGE -->
 ## 13 / Troubleshoot and operate

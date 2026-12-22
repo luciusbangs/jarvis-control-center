@@ -7,7 +7,7 @@ if len(TOKEN) < 32:
     raise SystemExit("Set a private JARVIS_TOKEN of at least 32 characters")
 FILE = Path("state.json")
 LOCK = threading.Lock()
-LANES = {f"W{i}" for i in range(1, 6)}
+LANES = {"JARVIS"} | {f"W{i}" for i in range(1, 6)}
 STATE = json.loads(FILE.read_text()) if FILE.exists() else {
     "revision": 0, "rows": {}, "events": []}
 for row in STATE["rows"].values():
