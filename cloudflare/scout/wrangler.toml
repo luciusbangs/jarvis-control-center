@@ -1,0 +1,15 @@
+name = "jarvis-ultron-scout"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+[vars]
+WP_ORIGIN = "https://example.com"
+INTERVAL_MS = "10000"
+[triggers]
+crons = ["*/2 * * * *"]
+[[durable_objects.bindings]]
+name = "SCOUT"
+class_name = "Scout"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Scout"]

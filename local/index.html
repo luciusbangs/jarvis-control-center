@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS Control Center</title>
+<style>
+body{background:#101723;color:#e7eef8;font:1rem system-ui;margin:2rem;max-width:1100px}
+h1{color:#ffbd60}article{border:1px solid #516075;padding:1rem;margin:.7rem 0;border-radius:12px}
+article[data-state="Scoping"]{border-color:#40d9bf}
+article[data-state="Working"],article[data-state="Checking"]{border-color:#ffbd60;box-shadow:0 0 18px #ffbd6040}
+pre{white-space:pre-wrap}
+</style>
+<h1>JARVIS Control Center</h1><p id="signal">Waiting for server</p>
+<main id="lanes"></main><details><summary>Activity log</summary><pre id="log"></pre></details>
+<script>
+const byId=id=>document.getElementById(id);let busy=false;
+async function pulse(){
+ if(document.hidden||busy)return;busy=true;
+ try{
+ const r=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+ if(!r.ok)throw Error('read');const s=await r.json();
+ byId('signal').textContent='Verified server read • '+new Date().toLocaleTimeString();
+ byId('lanes').replaceChildren(...Array.from({length:5},(_,i)=>{
+ const id='W'+(i+1),row=s.rows[id],a=document.createElement('article');
+ a.dataset.state=row?.display||'Ready';
+ a.textContent=id+' / '+(a.dataset.state==='Ready'?'Ready':row.title+' • '+a.dataset.state+' • '+row.verified+'/'+row.total);return a;
+ }));
+ byId('log').textContent=s.events.slice(-24).reverse().map(x=>new Date(x.at*1000).toLocaleTimeString()+' '+x.request.lane+' '+x.request.op).join('\n');
+ }catch(e){byId('signal').textContent='Status unavailable / Unverified';byId('lanes').replaceChildren();}
+ finally{busy=false;}
+}
+setInterval(pulse,2000);document.addEventListener('visibilitychange',pulse);pulse();
+</script>
