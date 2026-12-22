@@ -38,10 +38,10 @@ On an iPhone, use ChatGPT to coordinate work and open the dashboard in Safari. A
 | **EDITH** | Planner. Receives the full available task and corrections privately; converts them into testable acceptance criteria; hands off to a real worker. Planning ends when handoff ends. |
 | **FRIDAY** | Diagnostics and independent review. Investigates blockers, compares evidence, tests error paths and advises JARVIS. Does not invent progress or certify work they did not verify. |
 | **ULTRON** | Dedicated watchdog. Checks current assignments, real activity, accepted receipts, timers and rendered status; requests missing reports, escalates or applies narrowly authorized reconciliations. |
-| **W1–W5** | Five reusable numbered lanes in the reference architecture. One current assignment each. A descriptive task display name is separate from the lane identifier. |
-| **W1S1–W1S5, etc.** | Actual child agents attached to a specific parent assignment. Only create and display children that exist; no placeholder child workers. |
+| **W1–W25** | Twenty-five reusable numbered lanes in the reference architecture. One current assignment each. A descriptive task display name is separate from the lane identifier. |
+| **W1S1–W1S5, etc.** | Actual child agents attached to a specific parent assignment. 125 possible child identifiers; six simultaneous child verification slots in this build, not guaranteed execution capacity. Only display children that exist. |
 
-A prompt that names EDITH does not itself create an agent. Verify what your platform actually supports: separate agents, private planning, native task lifecycle hooks, concurrency and background execution. Never imply five simultaneous workers are available if your provider only supports one.
+A prompt that names EDITH does not itself create an agent. Verify what your platform actually supports: separate agents, private planning, native task lifecycle hooks, concurrency and background execution. Never imply 25 simultaneous workers are available if your provider supports fewer.
 
 **Handoff:** commit a safe named assignment first; EDITH scopes success; launch the actual worker; record verified start, progress, checking and stop; FRIDAY validates as needed; ULTRON detects missing or stale updates; JARVIS verifies delivery and closes the job. A slot can be reused only after its previous work and all required children are resolved.
 
@@ -101,6 +101,7 @@ Save the rules below as AGENTS.md in your own Git project. These are public-safe
 | Checking | Actual verification/release activity | Blue active animation, Checking text |
 | Waiting on you | Identified owner-only check | Subtle accent, not Working |
 | Unverified | Missing, stale or conflicting evidence | Lavender / muted violet, slow breathing; static in reduced motion |
+| Troubleshooting | Current explicit diagnostic case | Gold worker/child; assistants keep role colors |
 | Complete | Required checks and children verified; actual stop | Log completion, release lane to Ready |
 
 A workflow phase is not a native work lease. Our hosted experiment used a 45-second native lease, with shorter accepted watchdog proof. Renew only after actual active evidence; a disconnected browser is not proof that a worker stopped. One minute is a review timer, not a time lock on a Scoping animation.
@@ -275,6 +276,33 @@ A 45-second native lease and an independent 60-second review timer serve differe
 No universal platform-wide tool hook has been established; currently a trusted observer or explicit status producer must report real starts, renewals and stops. An unobserved launch cannot be repaired by guessing. The two-second target is not a guarantee, and independent validation of every phone animation still requires real device evidence.
 
 Run the local tests, then use a real harmless checksum job and visually observe teal, blue, lavender and Ready. In a separate test, deliberately allow the genuine lease to expire and confirm the inactive breathing appearance. No fake work or dummy animation is needed to prove the system.
+
+<!-- PAGE -->
+## 12C / Capacity and troubleshooting
+
+The hosted capacity update extends assignment, queue, reader and enrollment validation to W1 through W25 and W1S1 through W25S5. A real W25 and W25S5 each passed independent start, link, Working, stop and completion readback. The 125 child names are possible identifiers, not simultaneous execution promises. The child verification registry admits six current active child bindings. Exact parent generation is required; neither a stale child nor a reused slot inherits work proof.
+
+Troubleshooting is an explicit assignment-bound overlay, not a synonym for waiting, stale proof or a speculative diagnosis. A case records an immutable case ID and current assignment generation. A normal case must be renewed before expiry. Hold a case open only with explicit authorization; that hold is not evidence of active native execution. Resolve using the exact case and assignment IDs. Retain normal lifecycle and checklist counts; after resolve, recompute the display from current evidence. FRIDAY is not her own troubleshooting target.
+
+Worker and child troubleshooting uses bright gold rather than teal Scoping, blue Working, lavender Work Unverified or quiet Ready. Assistants keep their role colors. EDITH animates when actual planning/work is observed OR any valid assignment is Scoping. FRIDAY animates when her actual work is observed OR any current worker/assistant troubleshooting case exists. Neither derived animation is native execution evidence.
+
+A held W4 case was accepted by the live backend; the owner verified the gold worker and FRIDAY visual. Resolve was accepted and the public projection showed no outstanding case. An independent cloud-browser read was denied; this is not proof of all client renderings. The local starter demonstrates the same state rules with a simple card layout rather than the private neural canvas.
+
+<!-- PAGE -->
+## 12D / Validate the new states locally
+
+Run both included tests from the repository root. The capacity and troubleshooting tests use disposable state, test the last permitted parent and child, reject W26, enforce child registry capacity and parent binding, and exercise an assignment-bound hold, release, ordinary case expiry and the assistant OR conditions. These tests do not create actual AI agents.
+
+Use the loopback server and a real checksum job as before. To test a case on a genuine reserved assignment, send an authenticated event with the exact current revision, generation and lane. For a child, include parent_generation. A fresh UUID is required for each event and case. Supported new operations:
+
+- trouble_start: an ordinary case with a 60-second proof expiry in the example.
+- trouble_renew: renew an unchanged, unexpired ordinary case on real evidence.
+- trouble_hold: hold a real current case after explicit operator authorization.
+- trouble_resolve: resolve the exact matching case; no checklist credit is added.
+
+The example stores the case ID in the row; the display uses case validity without overwriting its native phase or lease. A held case blocks completion until resolve. A parent cannot complete with an unfinished current child. Rejected stale writes must be reread, never blindly replayed against a new generation.
+
+For a hosted rollout, independently verify queue admission, native receipts, child link and UI at the upper boundary. Test FRIDAY with a real diagnostic assignment, confirm the gold worker treatment while held, then release, resolve and verify that the prior genuine status returns. Check keyboard, touch and reduced motion. The two-second poll is a target, not an SLA.
 
 <!-- PAGE -->
 ## 13 / Troubleshoot and operate

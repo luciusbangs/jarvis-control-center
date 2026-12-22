@@ -15,3 +15,6 @@ Save the rules below as AGENTS.md in your own Git project. These are public-safe
 - Test desktop and phone, verify release readback and keep changes narrowly scoped. Never conflate published with tested or an acknowledgment with actual completion.
 
 - Treat a native queue event as pending until independently applied and read back. Require exact generation/parent/epoch binding, immutable event identity, deadline-aware transactional claim and CAS; never renew expired or unobserved execution. JARVIS can use a real named assignment on the same evidence path.
+
+- Support W1–W25 and WnS1–S5 only; bind every child to the exact parent generation. Six simultaneous child verification slots is not execution concurrency.
+- EDITH display: own real work OR any current Scoping. FRIDAY display: own real work OR any valid Troubleshooting case. Gold workers/children; assistants retain role colors. Case hold requires explicit operator authorization; resolve exact case before closure.

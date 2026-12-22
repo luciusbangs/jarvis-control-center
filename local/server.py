@@ -7,7 +7,11 @@ if len(TOKEN) < 32:
     raise SystemExit("Set a private JARVIS_TOKEN of at least 32 characters")
 FILE = Path("state.json")
 LOCK = threading.Lock()
-LANES = {"JARVIS"} | {f"W{i}" for i in range(1, 6)}
+ROLES = {"JARVIS", "EDITH", "FRIDAY", "ULTRON"}
+MAIN = {f"W{i}" for i in range(1, 26)}
+CHILD = {f"W{i}S{j}": f"W{i}" for i in range(1, 26) for j in range(1, 6)}
+LANES = ROLES | MAIN | set(CHILD)
+CHILD_LIMIT = 6
 STATE = json.loads(FILE.read_text()) if FILE.exists() else {
     "revision": 0, "rows": {}, "events": []}
 for row in STATE["rows"].values():
@@ -15,6 +19,10 @@ for row in STATE["rows"].values():
 
 class Conflict(ValueError):
     pass
+
+def case_current(row, now):
+    c = row.get("trouble")
+    return bool(c and row["phase"] != "done" and (c["held"] or c["until"] > now))
 
 def projection():
     out = json.loads(json.dumps(STATE))
@@ -27,12 +35,18 @@ def projection():
             row["display"] = "Ready"
         else:
             row["display"] = "Scoping"
+        if case_current(row, time.time()):
+            row["display"] = "Troubleshooting"
+    out["role_active"] = {
+        "EDITH": out["rows"].get("EDITH", {}).get("display") in ("Working", "Checking") or any(r["display"] == "Scoping" for r in out["rows"].values()),
+        "FRIDAY": out["rows"].get("FRIDAY", {}).get("display") in ("Working", "Checking") or any(r["display"] == "Troubleshooting" for r in out["rows"].values())
+    }
     return out
 
 def apply(e):
     global STATE
     allowed = {"event", "revision", "lane", "generation", "op",
-               "title", "total", "verified"}
+               "title", "total", "verified", "parent_generation", "case"}
     if not isinstance(e, dict) or set(e) - allowed:
         raise ValueError("fields")
     lane, gen, eid, op = (e[k] for k in ("lane", "generation", "event", "op"))
@@ -48,7 +62,17 @@ def apply(e):
     draft = json.loads(json.dumps(STATE))
     r = draft["rows"].get(lane)
     now = time.time()
+    if lane in CHILD:
+        parent = draft["rows"].get(CHILD[lane])
+        if not parent or parent["phase"] == "done" or parent["generation"] != e.get("parent_generation"):
+            raise Conflict("parent generation")
+        if r and op != "reserve" and r.get("parent_generation") != parent["generation"]:
+            raise Conflict("child parent changed")
+    elif "parent_generation" in e:
+        raise ValueError("not a child")
     if op == "reserve":
+        if lane in CHILD and sum(x in CHILD and y["phase"] != "done" for x,y in draft["rows"].items()) >= CHILD_LIMIT:
+            raise Conflict("child verification slots occupied")
         if r and r["phase"] != "done":
             raise Conflict("lane occupied")
         if any(x["request"]["generation"] == gen for x in draft["events"]):
@@ -60,11 +84,29 @@ def apply(e):
             raise ValueError("total")
         r = {"generation": gen, "title": title, "phase": "scope",
              "verified": 0, "total": total, "lease": 0, "stopped": False}
+        if lane in CHILD:
+            r["parent_generation"] = e["parent_generation"]
         draft["rows"][lane] = r
     else:
         if not r or r["generation"] != gen or r["phase"] == "done":
             raise Conflict("changed generation")
-        if op == "start" and r["phase"] == "scope":
+        if op in ("trouble_hold", "trouble_start", "trouble_renew", "trouble_resolve"):
+            if lane == "FRIDAY" or str(uuid.UUID(e["case"])) != e["case"]:
+                raise ValueError("case target")
+            c = r.get("trouble")
+            if op in ("trouble_hold", "trouble_start"):
+                if case_current(r, now) or any(x["request"].get("case") == e["case"] for x in draft["events"]):
+                    raise Conflict("case exists or reused")
+                r["trouble"] = {"id": e["case"], "held": op == "trouble_hold", "until": now+60}
+            elif not c or c["id"] != e["case"]:
+                raise Conflict("case changed")
+            elif op == "trouble_resolve":
+                r.pop("trouble")
+            elif not c["held"] and c["until"] > now:
+                c["until"] = now+60
+            else:
+                raise Conflict("case renewal invalid")
+        elif op == "start" and r["phase"] == "scope":
             r.update(phase="work", lease=now+45)
         elif op == "renew" and r["phase"] in ("work", "checking") and not r["stopped"] and r["lease"] > now:
             r["lease"] = now+45
@@ -78,7 +120,10 @@ def apply(e):
         elif op == "stop" and r["phase"] in ("work", "checking"):
             r.update(lease=0, stopped=True)
         elif op == "finish" and r["stopped"] and r["verified"] == r["total"]:
+            if case_current(r, now) or any(x in CHILD and CHILD[x] == lane and y.get("parent_generation") == gen and y["phase"] != "done" for x,y in draft["rows"].items()):
+                raise Conflict("unresolved case or child")
             r["phase"] = "done"
+            r.pop("trouble", None)
         else:
             raise Conflict("invalid lifecycle or expired proof")
     draft["revision"] += 1

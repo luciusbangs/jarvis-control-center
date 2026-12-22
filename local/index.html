@@ -9,6 +9,8 @@ article[data-state="Working"],article[data-state="Checking"]{border-color:#459cf
 article[data-state="Unverified"]{border-color:#b59af4;box-shadow:0 0 12px #b59af455;animation:breathe 5.6s ease-in-out infinite}
 @keyframes breathe{0%,100%{box-shadow:0 0 5px #b59af422}50%{box-shadow:0 0 20px #b59af477}}
 @media(prefers-reduced-motion:reduce){article[data-state="Unverified"]{animation:none}}
+article[data-state="Troubleshooting"]{border-color:#ffc646;box-shadow:0 0 20px #ffc64666}
+article[data-role="JARVIS"]{border-color:#ffbd60}article[data-role="EDITH"]{border-color:#f88cbf}article[data-role="FRIDAY"]{border-color:#78d4b9}article[data-role="ULTRON"]{border-color:#ff6262}
 article[data-state="Ready"]{border-color:#516075}
 pre{white-space:pre-wrap}
 </style>
@@ -22,11 +24,12 @@ async function pulse(){
  const r=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(5000)});
  if(!r.ok)throw Error('read');const s=await r.json();
  byId('signal').textContent='Verified server read • '+new Date().toLocaleTimeString();
- byId('lanes').replaceChildren(...['JARVIS',...Array.from({length:5},(_,i)=>'W'+(i+1))].map(id=>{
+ byId('lanes').replaceChildren(...['JARVIS','EDITH','FRIDAY','ULTRON',...Array.from({length:25},(_,i)=>'W'+(i+1)).flatMap(id=>[id,...Object.keys(s.rows).filter(k=>k.startsWith(id+'S') && s.rows[k].parent_generation===s.rows[id]?.generation)])].map(id=>{
  const row=s.rows[id],a=document.createElement('article');
  a.dataset.state=row?.display||'Ready';
+ if(['JARVIS','EDITH','FRIDAY','ULTRON'].includes(id))a.dataset.role=id;
  a.setAttribute('aria-label',id+' '+a.dataset.state);
- a.textContent=id+' / '+(a.dataset.state==='Ready'?'Ready':row.title+' • '+(a.dataset.state==='Unverified'?'Work Unverified':a.dataset.state)+' • '+row.verified+'/'+row.total);return a;
+ a.textContent=id+' / '+(a.dataset.state==='Ready'?'Ready':row.title+' • '+(a.dataset.state==='Unverified'?'Work Unverified':a.dataset.state)+' • '+row.verified+'/'+row.total);if(s.role_active?.[id])a.textContent+=' • Role active (planning / troubleshooting trigger)';return a;
  }));
  byId('log').textContent=s.events.slice(-24).reverse().map(x=>new Date(x.at*1000).toLocaleTimeString()+' '+x.request.lane+' '+x.request.op).join('\n');
  }catch(e){byId('signal').textContent='Status unavailable / Unverified';for(const a of byId('lanes').children){a.dataset.state='Unverified';a.textContent=a.textContent.split(' / ')[0]+' / Work Unverified (last read unavailable)';a.setAttribute('aria-label',a.textContent);}}
