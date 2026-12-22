@@ -16,7 +16,7 @@ pre{white-space:pre-wrap}
 #lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.65rem}article{margin:0}article[data-placement="foreground"]{min-height:95px;font-size:1.1rem}article[data-placement="background"]{font-size:.85rem;min-height:0}article[data-placement="child"]{padding:.6rem;opacity:.9}
 </style>
 <h1>JARVIS Control Center</h1><p id="signal">Waiting for server</p>
-<main id="lanes"></main><details><summary>Activity log</summary><pre id="log"></pre></details>
+<main id="lanes"></main><section><h2>FRIDAY status reviews</h2><ul id="reviews"></ul></section><details><summary>Activity log</summary><pre id="log"></pre></details>
 <script>
 const byId=id=>document.getElementById(id);let busy=false;
 // Presentation order only. Never rewrite the durable lane registry.
@@ -47,6 +47,7 @@ async function pulse(){
  a.setAttribute('aria-label',id+' '+a.dataset.state);
  a.textContent=id+' / '+(a.dataset.state==='Ready'?'Ready':row.title+' • '+(a.dataset.state==='Unverified'?'Work Unverified':a.dataset.state)+' • '+row.verified+'/'+row.total);if(s.role_active?.[id])a.textContent+=' • Role active (planning / troubleshooting trigger)';return a;
  }));
+ byId('reviews').replaceChildren(...(s.phase_review?.cases||[]).map(c=>{const li=document.createElement('li');li.textContent=c.participant+' · '+c.reason.replaceAll('_',' ')+' · '+Math.floor(c.age_seconds)+'s · FRIDAY review';return li}));
  byId('log').textContent=s.events.slice(-24).reverse().map(x=>new Date(x.at*1000).toLocaleTimeString()+' '+x.request.lane+' '+x.request.op).join('\n');
  }catch(e){byId('signal').textContent='Status unavailable / Unverified';for(const a of byId('lanes').children){a.dataset.state='Unverified';a.textContent=a.textContent.split(' / ')[0]+' / Work Unverified (last read unavailable)';a.setAttribute('aria-label',a.textContent);}}
  finally{busy=false;}

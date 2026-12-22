@@ -10,7 +10,7 @@ We wanted a little of Tony Stark’s command center: a place to assign work, wat
 
 This guide is an independent community reference, not an export of proprietary platform code. It includes a small working local state model, a real checksum worker, a narrow WordPress receipt adapter and a Cloudflare Scout example. The production integration and your own AI provider's actual agent interface require additional engineering and verification.
 
-Version 1.1 | December 2026 | Independent project
+Version 1.2 | December 2026 | Independent project
 
 <!-- PAGE -->
 ## 01 / Choose your first mission
@@ -333,6 +333,41 @@ The published foreground change passed 1,006 deterministic/property permutation 
 
 ```bash
 node tests/test_placement.js
+```
+
+<!-- PAGE -->
+## 12G / Durable enrollment and lease-aware supervision
+
+A linked child has a durable identity until its exact parent assignment closes, the child genuinely completes or is canceled, or the parent generation changes. Its registration must not disappear merely because its active execution signal expired. Unused preparations may expire and be replaced; a real linked child must not be replaced on a timer. Require the same child code, parent generation, exact enrollment challenge and fresh truthful terminal observation at completion. Reject a live child closeout. Completed children cannot be resurrected.
+
+Our previous hosted link had a ten-minute eligibility deadline. A genuine child could finish earlier but lose closeout eligibility while the coordinator was occupied. The parent would then remain open because the exact required child was not closed. The corrected design makes enrollment durable, allowing authorized late terminal delivery for an unchanged binding. Execution evidence stays time-limited and independently verified.
+
+The 45-second native lease is a freshness window, not a task deadline. For real ongoing work, aim to renew every 15–20 seconds or earlier on a genuine active observation, independently of long compute and UI refresh where the runtime supports it. Before a lengthy action, queue the exact current status and retain an observer or use short computation yields. Never renew a lease only because a lane has an assignment, a timer ticks or a browser is open.
+
+If the lease expires, require a fresh, actual observation to reacquire proof. The hosted child can reacquire an expired Working lease under its exact linked enrollment epoch only when the prior state was Working, not explicitly stopped, with a fresh monotonically newer observation. A main worker can use a new execution epoch on actual observed activity. Do not revive explicitly stopped or replaced generations.
+
+<!-- PAGE -->
+## 12H / ULTRON phase reasoning and FRIDAY handoff
+
+On each accepted Scout pulse, inspect each authoritative assignment and linked participant, not just whether its rendered color matches what is stored. Persist phase entry time by exact generation and phase. Other workers' changes and identical progress reports must not reset that age. Recompute age from the backend clock; after a true phase change or slot reuse, use the new exact phase entry timestamp. Never infer a false elapsed time from a page refresh.
+
+The reference policy prioritizes:
+
+- Scoping with no transition after 60 seconds; Scoping with verified work or stop evidence inconsistent with the stored phase is higher priority.
+- A Working proof that actually expired, or a stopped execution whose lifecycle still indicates active work. Request a current report rather than invent one.
+- Missing work proof on a prolonged Working phase (120 seconds).
+- Verification or delivery with no current proof for five minutes; allow healthy verification work to continue.
+- Child closeout obligations still unresolved after the original enrollment deadline. Preserve the exact binding and examine real terminal evidence.
+- Do not treat Ready or a genuine owner-only wait as a blocker. Do not interrupt healthy computation because its task is slow.
+
+Create one stable diagnostic case ID for the current binding and phase, deduplicate repeat pulses and assign the discrepancy to FRIDAY. A case may open or clear as evidence changes; it must never certify completion, grant Working proof or change task/checklist progress automatically. An automatic diagnostic case drives FRIDAY's coordination display; it is not proof that an independent AI assistant is executing a task.
+
+The hosted release records exact phase ages and review cases on accepted pulses, publishes only safe participant codes, age and diagnostic reasons, and preserves manual troubleshooting overlays. The same three genuinely completed but previously expired child assignments were detected in live readback with stable case IDs across successive pulses. All three previously rejected child completions were then accepted with their original exact bindings and each parent closed successfully; none was recreated or marked complete solely on elapsed time. We verified the public asset and actual repeated age changes; the target is two seconds, not a guaranteed per-device SLA.
+
+The local Python sample now runs a two-second watchdog while its server is awake, exposes phase age and deduplicated FRIDAY review rows, and demonstrates fresh lease recovery without changing durable child identity. Tests use disposable state and do not create AI agents. No universal hosted toolkit event hook is established: each worker or supported independent execution observer still needs to report actual work.
+
+```bash
+python tests/test_phase_review.py
 ```
 
 <!-- PAGE -->

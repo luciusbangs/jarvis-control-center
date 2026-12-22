@@ -16,6 +16,9 @@ STATE = json.loads(FILE.read_text()) if FILE.exists() else {
     "revision": 0, "rows": {}, "events": []}
 for row in STATE["rows"].values():
     row["lease"] = 0  # Restart is not evidence of ongoing execution.
+    row.setdefault("phase_since", time.time()) # Existing state without an anchor starts observed age now.
+
+REVIEW_PULSE = {"checked_at": None, "cases": []}
 
 class Conflict(ValueError):
     pass
@@ -23,6 +26,38 @@ class Conflict(ValueError):
 def case_current(row, now):
     c = row.get("trouble")
     return bool(c and row["phase"] != "done" and (c["held"] or c["until"] > now))
+
+def review_cases(rows, now):
+    """Diagnose overdue evidence, never change a task or grant a work lease."""
+    findings = []
+    for lane, row in rows.items():
+        if lane == "FRIDAY" or row["phase"] == "done":
+            continue
+        since = row.get("phase_since", now)
+        age = max(0, now-since)
+        reason = None
+        if row["phase"] == "scope" and age >= 60:
+            reason = "scope_overdue"
+        elif row["phase"] in ("work", "checking") and not row["stopped"] and row["lease"] <= now:
+            reason = "work_proof_expired"
+        elif row["phase"] == "checking" and age >= 300 and row["lease"] <= now:
+            reason = "verification_overdue"
+        if reason:
+            case = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{lane}:{row['generation']}:{row['phase']}:{since}"))
+            findings.append({"case_id":case,"participant":lane,"phase":row["phase"],"age_seconds":round(age,2),
+                             "reason":reason,"assigned_to":"FRIDAY"})
+    return findings
+
+def watchdog_pulse():
+    global REVIEW_PULSE
+    now = time.time()
+    REVIEW_PULSE = {"checked_at":now,"cases":review_cases(STATE["rows"],now)}
+
+def watchdog_loop():
+    while True:
+        with LOCK:
+            watchdog_pulse()
+        time.sleep(2)
 
 def projection():
     out = json.loads(json.dumps(STATE))
@@ -37,9 +72,13 @@ def projection():
             row["display"] = "Scoping"
         if case_current(row, time.time()):
             row["display"] = "Troubleshooting"
+    now = time.time()
+    out["phase_review"] = {"checked_at":REVIEW_PULSE["checked_at"],"cases":review_cases(out["rows"],now)}
+    for row in out["rows"].values():
+        row["phase_age_seconds"] = max(0, now - row.get("phase_since",now))
     out["role_active"] = {
         "EDITH": out["rows"].get("EDITH", {}).get("display") in ("Working", "Checking") or any(r["display"] == "Scoping" for r in out["rows"].values()),
-        "FRIDAY": out["rows"].get("FRIDAY", {}).get("display") in ("Working", "Checking") or any(r["display"] == "Troubleshooting" for r in out["rows"].values())
+        "FRIDAY": out["rows"].get("FRIDAY", {}).get("display") in ("Working", "Checking") or any(r["display"] == "Troubleshooting" for r in out["rows"].values()) or bool(out["phase_review"]["cases"])
     }
     return out
 
@@ -70,6 +109,7 @@ def apply(e):
             raise Conflict("child parent changed")
     elif "parent_generation" in e:
         raise ValueError("not a child")
+    prior_phase = r.get("phase") if r else None
     if op == "reserve":
         if lane in CHILD and sum(x in CHILD and y["phase"] != "done" for x,y in draft["rows"].items()) >= CHILD_LIMIT:
             raise Conflict("child verification slots occupied")
@@ -83,7 +123,7 @@ def apply(e):
         if type(total) != int or not 1 <= total <= 1000:
             raise ValueError("total")
         r = {"generation": gen, "title": title, "phase": "scope",
-             "verified": 0, "total": total, "lease": 0, "stopped": False}
+             "verified": 0, "total": total, "lease": 0, "stopped": False, "phase_since":now}
         if lane in CHILD:
             r["parent_generation"] = e["parent_generation"]
         draft["rows"][lane] = r
@@ -110,6 +150,9 @@ def apply(e):
             r.update(phase="work", lease=now+45)
         elif op == "renew" and r["phase"] in ("work", "checking") and not r["stopped"] and r["lease"] > now:
             r["lease"] = now+45
+        elif op == "resume" and r["phase"] in ("work", "checking") and not r["stopped"] and r["lease"] <= now:
+            # The authenticated caller must have a fresh actual observation; not a timer guess.
+            r["lease"] = now+45
         elif op == "progress" and not r["stopped"] and r["lease"] > now:
             n = e.get("verified")
             if type(n) != int or not r["verified"] <= n <= r["total"]:
@@ -126,12 +169,14 @@ def apply(e):
             r.pop("trouble", None)
         else:
             raise Conflict("invalid lifecycle or expired proof")
+    if r["phase"] != prior_phase: r["phase_since"] = now
     draft["revision"] += 1
     draft["events"].append({"event": eid, "request": e, "at": now})
     tmp = FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(draft, indent=2))
     os.replace(tmp, FILE)
     STATE = draft
+    watchdog_pulse()
     return projection()
 
 class Handler(BaseHTTPRequestHandler):
@@ -170,4 +215,5 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, {"error": "invalid event"})
 
 if __name__ == "__main__":
+    threading.Thread(target=watchdog_loop, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()

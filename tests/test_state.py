@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert v["rows"]["W25"]["display"]=="Working"
     rejected(lambda: child("trouble_resolve",case=genid()))
     v=child("trouble_resolve",case=k)
-    assert v["rows"]["W25S5"]["display"]=="Working" and not v["role_active"]["FRIDAY"]
+    assert v["rows"]["W25S5"]["display"]=="Working" and not any(c["participant"]=="W25S5" for c in v["phase_review"]["cases"])
+    assert v["role_active"]["FRIDAY"] == bool(v["phase_review"]["cases"])
     child("progress",verified=1);child("stop");child("finish")
     send("W25",p,"progress",verified=1);send("W25",p,"stop");send("W25",p,"finish")
     assert s.projection()["rows"]["W25"]["display"]=="Ready"
